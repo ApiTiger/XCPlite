@@ -198,6 +198,21 @@ To create a Visual Studio solution:
 ./build.bat
 ```
 
+### Build for QNX with Windows as Host
+
+Building QNX targets requires the QNX Software Development Platform to be installed on the host.
+The installation directory of the QNX SDP that shall be used for compilation must be given as input argument to the batch file.
+Note that all CPP targets are excluded from the build if QNX SDP 7.0 or lower is used, due to missing support of std::optional.
+Currently two target architectures are supported: x86_64 and aarch64le
+
+```bash
+build_qnx.bat Debug "C:\QNX\qnx710" x86_64
+```
+
+### Build for QNX with Linux as Host
+
+To be done
+
 ## Appendix
 
 ### Trouble shooting compilation issues

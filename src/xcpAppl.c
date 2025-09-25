@@ -225,15 +225,23 @@ uint32_t ApplXcpGetAddr(const uint8_t *p) {
 
 #if defined(_LINUX64) && !defined(_MACOS)
 
+#if defined(_QNX)
+#include <sys/link.h> /* dl_iterate_phdr, dl_phdr_info */
+#else
 #ifndef __USE_GNU
 #define __USE_GNU
 #endif
 #include <link.h>
+#endif
 
 uint8_t *baseAddr = NULL;
 uint8_t baseAddrValid = 0;
 
+#if defined(_QNX)
+static int dump_phdr(const struct dl_phdr_info *pinfo, size_t size, void *data) {
+#else
 static int dump_phdr(struct dl_phdr_info *pinfo, size_t size, void *data) {
+#endif
     // DBG_PRINTF3("name=%s (%d segments)\n", pinfo->dlpi_name, pinfo->dlpi_phnum);
 
     // Application modules has no name

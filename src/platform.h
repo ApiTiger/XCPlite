@@ -36,15 +36,17 @@
 #error "defined(_LINUX) || defined(_LINUX64) || defined(_LINUX32)"
 #endif
 
-// Linux or macOS
+// Linux or macOS or QNX
 #else
 
 #define _LINUX
 
 #if defined(_ix64_) || defined(__x86_64__) || defined(__aarch64__)
 #define _LINUX64
-#ifdef __APPLE__
+#if defined(__APPLE__)
 #define _MACOS
+#elif defined(__QNXNTO__) || defined(__QNX__)
+#define _QNX
 #endif
 #else
 #error "32 Bit OS not supported"
@@ -65,8 +67,8 @@
 
 #endif
 
-#if !defined(_WIN) && !defined(_LINUX) && !defined(_MACOS)
-#error "Please define platform _WIN or _MACOS or _LINUX"
+#if !defined(_WIN) && !defined(_LINUX) && !defined(_MACOS) && !defined(_QNX)
+#error "Please define platform _WIN or _MACOS or _LINUX or _QNX"
 #endif
 
 //-------------------------------------------------------------------------------------------------
@@ -92,7 +94,7 @@
 #include <stdlib.h> // for malloc, free
 #endif
 
-#elif defined(_LINUX) || defined(_MACOS) // Linux
+#elif defined(_LINUX) || defined(_MACOS) || defined(_QNX) // Linux
 
 // Define feature test macros before any includes to ensure POSIX functions are available
 #ifndef _DEFAULT_SOURCE
@@ -128,7 +130,7 @@
 
 #else
 
-#error "Please define platform _WIN or _MACOS or _LINUX"
+#error "Please define platform _WIN or _MACOS or _LINUX or _QNX"
 
 #endif
 

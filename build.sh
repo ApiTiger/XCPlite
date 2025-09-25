@@ -15,7 +15,7 @@ show_usage() {
     echo ""
     echo "Parameters:"
     echo "  build_type: debug|release (default: debug)"
-    echo "  compiler:   gcc|clang"
+    echo "  compiler:   gcc|clang|qcc"
     echo "  target:     lib|examples|tests|bpf|all (default: examples)"
     echo ""
     echo "Build Targets:"
@@ -44,6 +44,7 @@ show_usage() {
     echo "  build:                System default compiler builds"
     echo "  build-gcc:            GCC compiler builds"
     echo "  build-clang:          Clang compiler builds"
+    echo "  build-qcc:            QCC compiler builds"
     echo ""
     echo "Platform-specific targets:"
     echo "  bpf_demo:             Only built on Linux systems (requires BPF support)"
@@ -65,6 +66,9 @@ for arg in "$@"; do
             ;;
         clang)
             COMPILER_CHOICE="clang"
+            ;;
+        qcc)
+            COMPILER_CHOICE="qcc"
             ;;
         default)
             COMPILER_CHOICE="default"
@@ -122,6 +126,10 @@ case "$COMPILER_CHOICE" in
         COMPILER_NAME="Clang"
         BUILD_DIR="build-clang"
         ;;
+    "qcc")
+        CMAKE_COMPILER_ARGS="-DUSE_QCC=ON"
+        COMPILER_NAME="QCC"
+        BUILD_DIR="build-qcc"
     "default"|"")
         CMAKE_COMPILER_ARGS=""
         COMPILER_NAME="System Default"

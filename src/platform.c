@@ -3,7 +3,7 @@
 |   platform.c
 |
 | Description:
-|   Platform (Linux/Windows/MACOS) abstraction layer
+|   Platform (Linux/Windows/MACOS/QNX) abstraction layer
 |     Atomics
 |     Sleep
 |     Threads
@@ -320,11 +320,10 @@ bool socketClose(SOCKET *sp) {
 
 #ifdef OPTION_ENABLE_GET_LOCAL_ADDR
 
-#ifndef _MACOS
-#include <linux/if_packet.h>
-#else
-#include <ifaddrs.h>
+#if defined(_MACOS) || defined(_QNX)
 #include <net/if_dl.h>
+#else
+#include <linux/if_packet.h>
 #endif
 #ifdef _LINUX
 #include <ifaddrs.h>
@@ -335,7 +334,7 @@ static bool GetMAC(char *ifname, uint8_t *mac) {
     if (getifaddrs(&ifaddrs) == 0) {
         for (ifa = ifaddrs; ifa != NULL; ifa = ifa->ifa_next) {
             if (!strcmp(ifa->ifa_name, ifname)) {
-#ifdef _MACOS
+#if defined(_MACOS) || defined(_QNX)
                 if (ifa->ifa_addr->sa_family == AF_LINK) {
                     memcpy(mac, (uint8_t *)LLADDR((struct sockaddr_dl *)ifa->ifa_addr), 6);
                     DBG_PRINTF4("  %s: MAC = %02X-%02X-%02X-%02X-%02X-%02X\n", ifa->ifa_name, mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
@@ -769,7 +768,11 @@ resolution Epoch ns since OS or process start Works on all platforms <1us granul
 */
 
 #ifdef OPTION_CLOCK_EPOCH_ARB
-#define CLOCK_TYPE CLOCK_MONOTONIC_RAW // Works on all OS
+#if !defined(_QNX)
+#define CLOCK_TYPE CLOCK_MONOTONIC_RAW // Not available on QNX
+#else
+#define CLOCK_TYPE CLOCK_MONOTONIC     // Works on all OS
+#endif
 #else
 #ifdef _WIN
 #define CLOCK_TYPE CLOCK_TAI
