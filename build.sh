@@ -4,10 +4,12 @@
 # ccmake -B build -S .
 
 # Parse command line arguments
-BUILD_TYPE="Debug"  # Default to Debug build
-COMPILER_CHOICE=""  # Default to system default compiler (no forcing)
-CLEAN_BUILD=false   # Whether to clean before building
+BUILD_TYPE="Debug"   # Default to Debug build
+COMPILER_CHOICE=""   # Default to system default compiler (no forcing)
+CLEAN_BUILD=false    # Whether to clean before building
 BUILD_TARGET="examples"  # Default to building library + examples (without bpf_demo)
+QNX_DIR=""           # No default path, only required for QNX builds
+TARGET_ARCH="x86_64" # Architecture only needed for QNX builds
 
 # Function to show usage
 show_usage() {
@@ -28,6 +30,9 @@ show_usage() {
     echo "Options:"
     echo "  clean:      Clean build directory before building"
     echo "  cleanall:   Clean all build directories (build-*, build)"
+    echo "  -q|--qnx:   Path to QNX SDP installation used for compilation (required for QCC)" 
+    echo "  -a|--arch:  x86_64|aarch64le (default: x86_64)"
+    echo "              Platform architecture that QNX targets shall be compiled for"
     echo ""
     echo "Examples:"
     echo "  $0                    # Default: library + examples (no bpf_demo)"
@@ -39,6 +44,8 @@ show_usage() {
     echo "  $0 release gcc all    # Release build with GCC, all targets"
     echo "  $0 debug clang tests  # Debug build with Clang, tests only"
     echo "  $0 cleanall           # Clean all build directories and exit"
+    echo "  $0 qcc -q=/home/qnx800 -a=x86_64    # Build default targets for x86_64 with QNX 8.0.0"
+    echo "  $0 qcc -q=/home/qnx710 -a=aarch64le # Build default targets for AArch64 with QNX 7.1.0"
     echo ""
     echo "Build directories used:"
     echo "  build:                System default compiler builds"
@@ -101,6 +108,12 @@ for arg in "$@"; do
             show_usage
             exit 0
             ;;
+        -q=*|--qnx=*)
+            QNX_DIR="${arg#*=}"
+            ;;
+        -a=*|--architecture=*)
+            TARGET_ARCH="${arg#*=}"
+            ;;
         *)
             echo "Error: Unknown parameter '$arg'"
             echo ""
@@ -130,6 +143,7 @@ case "$COMPILER_CHOICE" in
         CMAKE_COMPILER_ARGS="-DUSE_QCC=ON"
         COMPILER_NAME="QCC"
         BUILD_DIR="build-qcc"
+        ;;
     "default"|"")
         CMAKE_COMPILER_ARGS=""
         COMPILER_NAME="System Default"
@@ -141,6 +155,31 @@ BUILD_TYPE_UPPER=$(echo "$BUILD_TYPE" | tr '[:lower:]' '[:upper:]')
 echo "Building in $BUILD_TYPE_UPPER mode with $COMPILER_NAME compiler"
 echo "Build directory: $BUILD_DIR"
 echo "Build target: $BUILD_TARGET"
+
+if [ "$COMPILER_CHOICE" = "qcc" ]; then
+    if [ "$QNX_DIR" = "" ]; then
+        echo "Please specify the QNX SDP installation directory to build QNX targets"
+        show_usage
+        exit 1
+    fi
+    if [ ! -d "$QNX_DIR" ]; then
+        echo "Specified QNX SDP installation directory $QNX_DIR does not exist"
+        exit 1
+    fi
+    QNX_SDP_ENV="$QNX_DIR/qnxsdp-env.sh"
+    if [ ! -f "$QNX_SDP_ENV" ]; then
+        echo "$QNX_SDP_ENV was not found in specified QNX SDP installation directory"
+        exit 1
+    fi
+    if [[ "$TARGET_ARCH" != "x86_64" ]] && [[ "$TARGET_ARCH" != "aarch64le" ]]; then
+        echo "Unknown target platform $TARGET_ARCH"
+        show_usage
+        exit 1
+    fi
+    export PLATFORM="$TARGET_ARCH"
+    source "$QNX_SDP_ENV"
+fi
+
 
 # Detect actual system default compiler when using default option
 if [ "$COMPILER_CHOICE" = "" ] || [ "$COMPILER_CHOICE" = "default" ]; then
@@ -203,8 +242,8 @@ TEST_TARGETS=(
 )
 
 BPF_TARGETS=()
-# Add bpf_demo only on Linux systems
-if [[ "$OSTYPE" == "linux-gnu"* ]]; then
+# Add bpf_demo only when building for Linux systems
+if [[ "$OSTYPE" == "linux-gnu"* ]] && [[ "$COMPILER_CHOICE" != "qcc" ]]; then
     BPF_TARGETS+=("bpf_demo")
 fi
 
@@ -228,21 +267,21 @@ case "$BUILD_TARGET" in
     "bpf")
         echo "Build target: Library + Examples (including bpf_demo)"
         LIBRARY_DEPENDENT_TARGETS=("${EXAMPLE_TARGETS[@]}")
-        if [[ "$OSTYPE" == "linux-gnu"* ]]; then
+        if [ "$BPF_TARGETS" != "" ] ; then
             LIBRARY_DEPENDENT_TARGETS+=("${BPF_TARGETS[@]}")
             echo "Linux system detected - bpf_demo will be built with BPF support"
         else
-            echo "Non-Linux system detected - bpf_demo will be skipped (BPF only supported on Linux)"
+            echo "Non-Linux target system detected - bpf_demo will be skipped (BPF only supported on Linux)"
         fi
         ;;
     "all")
         echo "Build target: Everything (Library + Examples + Tests + BPF)"
         LIBRARY_DEPENDENT_TARGETS=("${EXAMPLE_TARGETS[@]}" "${TEST_TARGETS[@]}")
-        if [[ "$OSTYPE" == "linux-gnu"* ]]; then
+        if [ "$BPF_TARGETS" != "" ] ; then
             LIBRARY_DEPENDENT_TARGETS+=("${BPF_TARGETS[@]}")
             echo "Linux system detected - bpf_demo will be built with BPF support"
         else
-            echo "Non-Linux system detected - bpf_demo will be skipped (BPF only supported on Linux)"
+            echo "Non-Linux target system detected - bpf_demo will be skipped (BPF only supported on Linux)"
         fi
         ;;
     *)

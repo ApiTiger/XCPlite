@@ -87,6 +87,7 @@ endif()
 # Platform-specific settings
 if(USE_QCC)
    message(STATUS "Building for QNX")
+   message(STATUS "QNX Target Platform: $ENV{PLATFORM}")
    set(QNX TRUE)
 elseif(WIN32)
    message(STATUS "Building for Windows")
