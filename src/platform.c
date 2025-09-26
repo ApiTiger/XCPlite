@@ -761,17 +761,29 @@ Clock types used
                         1us granularity on MacOS
 
     CLOCK_TAI           This clock does not experience discontinuities and backwards jumps caused by NTP or inserting
-leap seconds as CLOCK_REALTIME does. Epoch ns since 1.1.1970 Not available on Linux and MacOS
+                        leap seconds as CLOCK_REALTIME does. 
+                        Epoch ns since 1.1.1970 
+                        Not available on Linux and MacOS
 
     CLOCK_MONOTONIC_RAW Provides a monotonic clock without time drift adjustments by NTP, giving higher stability and
-resolution Epoch ns since OS or process start Works on all platforms <1us granularity on MACOS,
+                        resolution 
+                        Epoch ns since OS or process start.
+                        Available on all platforms except QNX
+                        <1us granularity on MACOS
+
+    CLOCK_MONOTONIC     Provides a monotonic clock that might be adjusted in frequency by NTP to compensate drifts (on Linux and MACOS).
+                        On QNX, this clock cannot be adjusted and is ensured to increase at a constant rate.
+                        Epoch ns since OS or process start.
+                        Available on all platforms
+                        <1us granularity on MACOS
+                        
 */
 
 #ifdef OPTION_CLOCK_EPOCH_ARB
 #if !defined(_QNX)
 #define CLOCK_TYPE CLOCK_MONOTONIC_RAW // Not available on QNX
 #else
-#define CLOCK_TYPE CLOCK_MONOTONIC     // Works on all OS
+#define CLOCK_TYPE CLOCK_MONOTONIC     // On QNX: This clock is equivalent to CLOCK_MONOTONIC_RAW since it is not adjusted
 #endif
 #else
 #ifdef _WIN
