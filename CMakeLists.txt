@@ -152,6 +152,10 @@ endif()
 if(USE_QCC)
     target_link_libraries(xcplib PUBLIC socket)
 #   target_link_libraries(xcplib PUBLIC cache) # Might be required for cache maintanance on AArch64 platforms
+  if (CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 12.0.0)
+    # QNX SDP 8.0 uses the QCC 12.x.x, providing the qh lib that is required for qh_get_progname()
+    target_link_libraries(xcplib PUBLIC qh)
+  endif()
 endif()
 
 

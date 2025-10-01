@@ -227,6 +227,10 @@ uint32_t ApplXcpGetAddr(const uint8_t *p) {
 
 #if defined(_QNX)
 #include <sys/link.h> /* dl_iterate_phdr, dl_phdr_info */
+#include <sys/neutrino.h> /* _NTO_VERSION */
+#if _NTO_VERSION >= 800
+#include <qh/misc.h> /* qh_get_progname */
+#endif
 #else
 #ifndef __USE_GNU
 #define __USE_GNU
@@ -242,12 +246,45 @@ static int dump_phdr(const struct dl_phdr_info *pinfo, size_t size, void *data) 
 #else
 static int dump_phdr(struct dl_phdr_info *pinfo, size_t size, void *data) {
 #endif
-    // DBG_PRINTF3("name=%s (%d segments)\n", pinfo->dlpi_name, pinfo->dlpi_phnum);
+    DBG_PRINTF3("name=%s (%d segments, addr=0x%p)\n", pinfo->dlpi_name, pinfo->dlpi_phnum, (void*)pinfo->dlpi_addr);
 
-    // Application modules has no name
+
+#if defined(_QNX)
+    // On QNX, the application module name is the full path to the executeble 
+#if _NTO_VERSION >= 800
+    // QNX 8.0 is the first version to introduce qh_get_progname()
+    // Strip off the path from the module name and compare it to the retrieved program name to find the corresponding phdr entry
+    const char* pName = strrchr(pinfo->dlpi_name, '/');
+    const char* pAppName = qh_get_progname();
+    if (NULL != pName)
+    {
+      pName += 1;
+    }
+    else
+    {
+      pName = pinfo->dlpi_name;
+    }
+    if (0 == strncmp(pName, pAppName, strlen(pAppName)))
+    {
+        baseAddr = pinfo->dlpi_addr;
+        baseAddrValid = 1;
+    }
+#else
+    // On QNX 7.1 or less, there is no API to retrieve the name of the current program
+    // Name must be forwarded from args[0] to xcpAppl
+    // Workaround for now: Assume that entry 0 always contains the application module
+    if (!baseAddrValid) {
+        baseAddr = (uint8_t *)pinfo->dlpi_addr;
+        baseAddrValid = 1;
+    }
+#endif
+#else
+    // On Linux, application modules have no name
     if (0 == strlen(pinfo->dlpi_name)) {
+        baseAddrValid = 1;
         baseAddr = (uint8_t *)pinfo->dlpi_addr;
     }
+#endif
 
     (void)size;
     (void)data;
@@ -259,7 +296,6 @@ uint8_t *ApplXcpGetBaseAddr(void) {
     if (!baseAddrValid) {
         dl_iterate_phdr(dump_phdr, NULL);
         assert(baseAddr != NULL);
-        baseAddrValid = 1;
         DBG_PRINTF4("Base address for absolute addressing = %p\n", (void *)baseAddr);
     }
 
