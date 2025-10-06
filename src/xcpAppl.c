@@ -250,7 +250,7 @@ static int dump_phdr(struct dl_phdr_info *pinfo, size_t size, void *data) {
 
 
 #if defined(_QNX)
-    // On QNX, the application module name is the full path to the executeble 
+    // On QNX, the application module name is the full path to the executable 
 #if _NTO_VERSION >= 800
     // QNX 8.0 is the first version to introduce qh_get_progname()
     // Strip off the path from the module name and compare it to the retrieved program name to find the corresponding phdr entry
